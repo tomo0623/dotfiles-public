@@ -1,6 +1,9 @@
 # Dotfiles - Linux開発環境セットアップ
 
-完全な開発環境を数分で構築するためのdotfilesリポジトリです。
+Linux（Ubuntu）の開発環境をまとめて構築するための dotfiles です。
+
+> 個人の環境設定を参考として公開しているものです。動作保証・サポート・Issue / Pull Request への対応は行いません。
+> 利用する場合は自己責任で、必要に応じて fork して自分の環境に合わせて調整してください。
 
 ## 🎯 特徴
 
@@ -603,33 +606,13 @@ uvx yt-dlp
 
 ```bash
 # SSH接続後すぐに実行
-git clone https://github.com/yourusername/dotfiles.git ~/dotfiles
+git clone https://github.com/tomo0623/dotfiles-public.git ~/dotfiles
 cd ~/dotfiles
 ./install.sh
-# → "7"または"8"を選択（機械学習ツール込み）
+# → "8"を選択（機械学習・データツール）
 ```
 
-数分で使い慣れた環境が完成します。
-
-### Docker コンテナ
-
-```dockerfile
-FROM ubuntu:24.04
-
-# 基本ツール
-RUN apt-get update && apt-get install -y git zsh curl
-
-# dotfilesセットアップ
-RUN git clone https://github.com/yourusername/dotfiles.git /root/dotfiles
-WORKDIR /root/dotfiles
-RUN ./scripts/install-all.sh
-
-# デフォルトシェルをzshに
-SHELL ["/bin/zsh", "-c"]
-CMD ["/bin/zsh"]
-```
-
-## 📝 更新とメンテナンス
+## 📝 更新とカスタマイズ
 
 ### dotfilesの更新
 
@@ -641,35 +624,9 @@ git pull
 source ~/.zshrc
 ```
 
-### 新しい設定の追加
+### 自分用にカスタマイズする
 
-```bash
-cd ~/dotfiles
-
-# 編集
-nano zshrc
-
-# コミット
-git add .
-git commit -m "Add new alias"
-git push
-```
-
-### バックアップ
-
-```bash
-# 現在の設定をバックアップ
-cd ~/dotfiles
-mkdir -p backups/$(date +%Y%m%d)
-
-# 重要な設定ファイルをバックアップ
-cp ~/.zshrc backups/$(date +%Y%m%d)/
-cp ~/.gitconfig backups/$(date +%Y%m%d)/
-cp ~/.config/Code/User/settings.json backups/$(date +%Y%m%d)/
-
-git add backups/
-git commit -m "Backup $(date +%Y%m%d)"
-```
+設定を変更して管理したい場合は、このリポジトリを fork し、自分のリポジトリとして運用してください。
 
 ## 🐛 トラブルシューティング
 
@@ -694,7 +651,7 @@ cd ~/dotfiles/scripts
 ./install-rust.sh
 ```
 
-**注意**: `./install.sh`の選択肢3（Rust）や8（すべて）を選ぶと、自動的にC/C++環境が先にインストールされます。
+**注意**: `./install.sh`の選択肢3（Rust）や9（すべて）を選ぶと、自動的にC/C++環境が先にインストールされます。
 
 ### Python: externally-managed-environmentエラー
 
@@ -806,13 +763,9 @@ echo $PATH | grep cuda
 - [pyenv](https://github.com/pyenv/pyenv)
 - [poetry](https://python-poetry.org/)
 
-## 🤝 貢献
-
-改善提案やバグ報告は、GitHubのIssuesまでお願いします。
-
 ## 📄 ライセンス
 
-MIT License - 自由に使用・改変・配布できます。
+MIT License - 自由に使用・改変・配布できます（無保証）。
 
 ---
 
