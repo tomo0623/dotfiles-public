@@ -1,0 +1,16 @@
+# npm設定ファイル
+
+# インストール時の進捗表示
+progress=true
+
+# 厳密なSSL証明書検証
+strict-ssl=true
+
+# パッケージロックファイルを自動生成
+package-lock=true
+
+# 保存時のデフォルトを正確なバージョン
+save-exact=true
+
+# audit時のレベル
+audit-level=moderate

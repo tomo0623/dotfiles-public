@@ -1,0 +1,19 @@
+{
+    "// ": "このファイルは空です。以下のコマンドで設定をエクスポートしてください:",
+    "// ": "cp ~/.config/Code/User/settings.json ~/dotfiles/vscode/settings.json",
+
+    "// 推奨設定例": {
+        "editor.fontSize": 14,
+        "editor.tabSize": 4,
+        "editor.rulers": [80, 120],
+        "files.autoSave": "afterDelay",
+        "terminal.integrated.fontSize": 13,
+        "python.linting.enabled": true,
+        "python.formatting.provider": "black",
+
+        "// Claude Code設定": "モデル切り替えは以下で設定",
+        "claude-code.model": "claude-sonnet-4-6",
+        "claude-code.autoSave": true,
+        "claude-code.editor": "code"
+    }
+}

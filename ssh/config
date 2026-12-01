@@ -1,0 +1,30 @@
+# SSH設定ファイル
+# 使用方法: このファイルを編集して ~/.ssh/config にコピー
+# cp ~/dotfiles/ssh/config ~/.ssh/config && chmod 600 ~/.ssh/config
+
+# === 例：宅内LANサーバー ===
+# Host ml-server-local
+#     HostName 192.168.1.100
+#     User username
+#     IdentityFile ~/.ssh/id_ed25519
+#     ForwardAgent yes
+
+# === 例：Tailscale経由 ===
+# Host ml-server-tailscale
+#     HostName 100.x.x.x
+#     User username
+#     IdentityFile ~/.ssh/id_ed25519
+#     ForwardAgent yes
+
+# === 例：クラウドGPU ===
+# Host vast-gpu
+#     HostName 123.45.67.89
+#     User root
+#     Port 12345
+#     IdentityFile ~/.ssh/id_ed25519
+
+# === グローバル設定 ===
+Host *
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    TCPKeepAlive yes

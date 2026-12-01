@@ -1,0 +1,27 @@
+# 検索モード（fuzzy推奨）
+search_mode = "fuzzy"
+
+# インライン検索の高さ
+inline_height = 20
+
+# ディレクトリフィルタを有効化
+filter_mode_shell_up_key_binding = "directory"
+
+# 同期機能を無効化（ローカルのみ使用）
+sync_address = ""
+
+# 統計を有効化
+[stats]
+common_subcommands = [
+  "cargo",
+  "go",
+  "git",
+  "npm",
+  "yarn",
+  "pnpm"
+]
+common_prefix = ["sudo"]
+
+# 検索UI設定
+show_preview = true
+max_preview_height = 4

@@ -1,0 +1,278 @@
+# ===============================================
+# Custom Functions for ML Development
+# ===============================================
+
+# === Python / Virtual Environment ===
+
+# 仮想環境の簡単作成
+mkvenv() {
+    local env_name="${1:-.venv}"
+    python3 -m venv "$env_name"
+    source "$env_name/bin/activate"
+    pip install --upgrade pip
+    echo "✅ Virtual environment '$env_name' created and activated"
+}
+
+# 仮想環境の削除
+rmvenv() {
+    local env_name="${1:-.venv}"
+    if [ -d "$env_name" ]; then
+        rm -rf "$env_name"
+        echo "✅ Virtual environment '$env_name' removed"
+    else
+        echo "❌ Virtual environment '$env_name' not found"
+    fi
+}
+
+# === Project Management ===
+
+# 新規プロジェクト作成
+newproject() {
+    if [ -z "$1" ]; then
+        echo "Usage: newproject <project_name>"
+        return 1
+    fi
+    
+    local project_name=$1
+    mkdir -p ~/projects/$project_name
+    cd ~/projects/$project_name
+    
+    # 仮想環境作成
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install --upgrade pip
+    
+    # Git初期化
+    git init
+    
+    # .gitignore作成
+    cat > .gitignore << 'EOF'
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+EOF
+    
+    # README作成
+    echo "# $project_name" > README.md
+    
+    echo "✅ Project '$project_name' created"
+    echo "📂 Location: ~/projects/$project_name"
+}
+
+# プロジェクトディレクトリへの移動
+cdp() {
+    if [ -z "$1" ]; then
+        cd ~/projects
+    else
+        cd ~/projects/$1
+    fi
+}
+
+# === GPU Management ===
+
+# GPUメモリクリア（慎重に使用）
+cleargpu() {
+    if ! command -v nvidia-smi &> /dev/null; then
+        echo "❌ nvidia-smi not found"
+        return 1
+    fi
+    
+    echo "⚠️  Warning: This will kill all GPU processes"
+    read -p "Continue? (y/N) " -n 1 -r
+    echo
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        sudo fuser -v /dev/nvidia* 2>/dev/null | awk '{for(i=1;i<=NF;i++)print "kill -9 " $i}' | sudo sh
+        echo "✅ GPU processes cleared"
+    fi
+}
+
+# GPU情報の詳細表示
+gpuinfo() {
+    if ! command -v nvidia-smi &> /dev/null; then
+        echo "❌ nvidia-smi not found"
+        return 1
+    fi
+    
+    echo "=== GPU Information ==="
+    nvidia-smi --query-gpu=index,name,driver_version,memory.total,memory.free,memory.used,temperature.gpu,utilization.gpu,utilization.memory --format=csv
+}
+
+# 特定のGPUを選択
+setgpu() {
+    if [ -z "$1" ]; then
+        echo "Usage: setgpu <gpu_id>"
+        echo "Example: setgpu 0"
+        return 1
+    fi
+    
+    export CUDA_VISIBLE_DEVICES=$1
+    echo "✅ CUDA_VISIBLE_DEVICES set to $1"
+}
+
+# === Development Helpers ===
+
+# デバッグ実行（gdb）
+debug() {
+    if [ $# -eq 0 ]; then
+        echo "Usage: debug <program> [args...]"
+        return 1
+    fi
+    gdb --args "$@"
+}
+
+# メモリリークチェック（Valgrind）
+memleak() {
+    if [ $# -eq 0 ]; then
+        echo "Usage: memleak <program> [args...]"
+        return 1
+    fi
+    valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes "$@"
+}
+
+# コンパイラの最適化レベル確認
+check-optimize() {
+    if [ -z "$1" ]; then
+        echo "Usage: check-optimize <binary>"
+        return 1
+    fi
+    objdump -d "$1" | less
+}
+
+# === File Operations ===
+
+# ディレクトリサイズをソート表示
+dusort() {
+    du -sh "${1:-.}"/* 2>/dev/null | sort -h
+}
+
+# ファイルの行数カウント
+linecount() {
+    local dir="${1:-.}"
+    find "$dir" -type f | xargs wc -l | sort -n
+}
+
+# 大きなファイルを探す
+findlarge() {
+    local size="${1:-100M}"
+    local dir="${2:-.}"
+    find "$dir" -type f -size +$size -exec ls -lh {} \; | awk '{ print $9 ": " $5 }'
+}
+
+# === Network Helpers ===
+
+# ポートが使用中かチェック
+portcheck() {
+    if [ -z "$1" ]; then
+        echo "Usage: portcheck <port_number>"
+        return 1
+    fi
+    lsof -i :$1
+}
+
+# 指定ポートでHTTPサーバー起動
+serve() {
+    local port="${1:-8000}"
+    python3 -m http.server $port
+}
+
+# === System Information ===
+
+# システム情報の表示
+sysinfo() {
+    echo "=== System Information ==="
+    echo "OS: $(lsb_release -d | cut -f2)"
+    echo "Kernel: $(uname -r)"
+    echo "CPU: $(lscpu | grep 'Model name' | cut -d':' -f2 | xargs)"
+    echo "Cores: $(nproc)"
+    echo "RAM: $(free -h | awk '/^Mem:/ {print $2}')"
+    
+    if command -v nvidia-smi &> /dev/null; then
+        echo "GPU: $(nvidia-smi --query-gpu=name --format=csv,noheader | head -n1)"
+    fi
+}
+
+# === Backup Helpers ===
+
+# ファイルのバックアップ作成
+backup() {
+    if [ -z "$1" ]; then
+        echo "Usage: backup <file>"
+        return 1
+    fi
+    cp "$1" "$1.backup.$(date +%Y%m%d_%H%M%S)"
+    echo "✅ Backup created: $1.backup.$(date +%Y%m%d_%H%M%S)"
+}
+
+# === Quick Search ===
+
+# プロセスを検索
+psgrep() {
+    if [ -z "$1" ]; then
+        echo "Usage: psgrep <process_name>"
+        return 1
+    fi
+    ps aux | grep -v grep | grep -i -e VSZ -e "$1"
+}
+
+# === Extract Archives ===
+
+# 各種アーカイブを自動解凍
+extract() {
+    if [ -z "$1" ]; then
+        echo "Usage: extract <file>"
+        return 1
+    fi
+    
+    if [ -f "$1" ]; then
+        case "$1" in
+            *.tar.bz2)   tar xjf "$1"     ;;
+            *.tar.gz)    tar xzf "$1"     ;;
+            *.bz2)       bunzip2 "$1"     ;;
+            *.rar)       unrar x "$1"     ;;
+            *.gz)        gunzip "$1"      ;;
+            *.tar)       tar xf "$1"      ;;
+            *.tbz2)      tar xjf "$1"     ;;
+            *.tgz)       tar xzf "$1"     ;;
+            *.zip)       unzip "$1"       ;;
+            *.Z)         uncompress "$1"  ;;
+            *.7z)        7z x "$1"        ;;
+            *)           echo "❌ '$1' cannot be extracted via extract()" ;;
+        esac
+    else
+        echo "❌ '$1' is not a valid file"
+    fi
+}
+
+# === Jupyter Helpers ===
+
+# Jupyter Labを特定のポートで起動
+jlab-port() {
+    local port="${1:-8888}"
+    jupyter lab --no-browser --port=$port
+}
+
+# === Conda Helpers (if conda is installed) ===
+
+# Conda環境の一覧表示（簡易版）
+condalist() {
+    if command -v conda &> /dev/null; then
+        conda env list
+    else
+        echo "❌ Conda not installed"
+    fi
+}

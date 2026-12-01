@@ -1,0 +1,11 @@
+# このファイルは空です。以下のコマンドで拡張機能リストをエクスポートしてください:
+# code --list-extensions > ~/dotfiles/vscode/extensions.txt
+
+# 推奨拡張機能の例:
+# ms-python.python
+# ms-python.vscode-pylance
+# ms-toolsai.jupyter
+# ms-vscode-remote.remote-ssh
+# ms-vscode.cpptools
+# rust-lang.rust-analyzer
+# GitHub.copilot

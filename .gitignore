@@ -1,0 +1,38 @@
+# dotfiles用 .gitignore
+
+# バックアップファイル
+*.backup.*
+backups/
+
+# SSH秘密鍵（絶対に含めない）
+ssh/id_*
+ssh/*.pem
+ssh/*.key
+
+# 個人情報が含まれる可能性のあるファイル
+.env
+.env.local
+*.local
+
+# エディタ・IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.txt
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ログファイル
+*.log
+
+# 一時ファイル
+*.tmp
+*.temp
+
+# Claude Code
+.claude/

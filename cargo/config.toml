@@ -1,0 +1,30 @@
+# Cargo設定ファイル
+
+[build]
+# 並列ビルドのジョブ数（CPUコア数に応じて調整）
+jobs = 8
+
+[term]
+# カラー出力を有効化
+color = "always"
+
+[net]
+# Git fetchの並列化
+git-fetch-with-cli = true
+
+[cargo-new]
+# 新規プロジェクト作成時のデフォルト
+vcs = "git"
+
+# クレートの高速化
+[registries.crates-io]
+protocol = "sparse"
+
+# プロファイル設定
+[profile.dev]
+opt-level = 0
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
