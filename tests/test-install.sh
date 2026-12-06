@@ -38,6 +38,13 @@ out=$(DOTFILES_ENV=container TERM=xterm zsh -i -c "
     echo HOSTVARS=x\${CUDA_HOME}\${PYTHONPATH}\${CMAKE_USER_MAKE_RULES_OVERRIDE}x
     echo PATH1=\${path[1]}
 " 2>/dev/null)
+# エディタの Python 拡張は、ターミナルを開くと仮想環境の activate を自動で source する。
+# dotfiles のエイリアスが activate の中の関数定義とぶつからないことを確かめる。
+act=$(DOTFILES_ENV=container TERM=xterm zsh -i -c "
+    printf \"deactivate () { :; }\\n\" > \$HOME/.activate-probe && source \$HOME/.activate-probe && echo ACTIVATE_OK
+" 2>&1)
+rm -f "$HOME/.activate-probe"
+echo "$act" | grep -q "^ACTIVATE_OK" && ok "venv の activate と衝突するエイリアスが無い" || ng "venv の activate が失敗する: $(echo "$act" | grep -i error | head -1)"
 echo "$out" | grep -q "^MISSING" && ng "PATH に無いツール: $(echo "$out" | grep MISSING | tr "\n" " ")" || ok "ツールがすべて PATH にある"
 echo "$out" | grep -q "^ENV=container" && ok "コンテナと判定された" || ng "コンテナと判定されない"
 echo "$out" | grep -q "^HOSTVARS=xx$" && ok "ホスト専用の環境変数が入っていない" || ng "ホスト専用の環境変数が入っている"

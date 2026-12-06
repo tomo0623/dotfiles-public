@@ -69,7 +69,8 @@ alias tb='tensorboard --logdir'
 
 # 仮想環境
 alias activate='source .venv/bin/activate'
-alias deactivate='deactivate'
+# deactivate のエイリアスは作らない: venv の activate スクリプトが同じ名前の関数を定義するので、
+# エイリアスがあると zsh が構文エラーにする（エディタが自動で activate するときに失敗する）。
 
 # === GPU Monitoring ===
 if command -v nvidia-smi &> /dev/null; then
