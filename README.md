@@ -11,6 +11,7 @@ Linux（Ubuntu）の開発環境をまとめて構築するための dotfiles �
 - **モジュール式**: 必要なツールだけを選択インストール可能
 - **機械学習特化**: CUDA、PyTorch、各種MLツールに最適化
 - **複数環境対応**: Ubuntu/Kubuntu、クラウドGPU環境でも同じ設定を再現
+- **ホストとコンテナの両対応**: 同じリポジトリを、ホストでも Dev Container の中でも使える（[詳細](#-コンテナdev-containerで使う)）
 
 ## 📦 含まれるツール
 
@@ -94,6 +95,13 @@ bash ~/dotfiles/scripts/install-all.sh --with-ai  # AI Tools あり
 - **Python環境は `uv` で管理**：グローバルツールは `uv tool install`、仮想環境は `uv venv`
 - 再実行しても安全です（既存ファイルは自動でバックアップされます）
 
+メニューを出さずに実行することもできます（スクリプトから呼ぶとき用）：
+
+```bash
+bash install.sh --select 7                  # メニューの番号を指定
+bash install.sh --select "fzf starship"     # カスタム選択の名前を指定
+```
+
 ### 4. 個別スクリプトの実行
 
 ```bash
@@ -115,6 +123,76 @@ cd ~/dotfiles/scripts
 ./install-duckdb.sh        # DuckDB分析DB
 ./install-all.sh           # すべてまとめて
 ```
+
+## 📦 コンテナ（Dev Container）で使う
+
+同じリポジトリを、ホストと Dev Container の両方で使えます。`install.sh` と `zshrc` が、いま動いている場所を自分で判定して動作を切り替えます。
+
+### 設定方法
+
+VS Code の**ユーザー設定**（`settings.json`）に書きます。チームのリポジトリの `devcontainer.json` には書きません（個人の設定なので）。
+
+```jsonc
+{
+  "dotfiles.repository": "tomo0623/dotfiles-public",
+  "dotfiles.targetPath": "~/dotfiles",
+  "dotfiles.installCommand": "install.sh",
+  "terminal.integrated.defaultProfile.linux": "zsh"
+}
+```
+
+これで、Dev Container を作るたびに、この dotfiles が自動でクローンされ、`install.sh` が実行されます。
+
+### ホストとコンテナでの動作の違い
+
+| | ホスト | コンテナ |
+|---|---|---|
+| 判定方法 | 下のどれにも当てはまらない | `REMOTE_CONTAINERS`・`CODESPACES`・`DEVCONTAINER` のどれかが設定されている、または `/.dockerenv`・`/run/.containerenv` がある |
+| メニュー | 表示して選ぶ | 表示しない（入力を求めない） |
+| `sudo`・`apt`・`chsh` | 使う | 使わない |
+| バイナリの置き場所 | `/usr/local/bin` | `~/.local/bin` |
+| `~/.gitconfig` | dotfiles の `gitconfig` にリンク | 触らない（Dev Containers がホストからコピーした設定と認証を残す） |
+| 入るツール | メニューで選んだもの | fzf・Starship・zoxide・Atuin・lazygit・Zellij・Yazi |
+| Claude Code | 本体と個人設定 | 個人設定のリンクだけ（本体はチームの `devcontainer.json` の Feature が入れる） |
+| 読み込む zsh 設定 | `zsh/host.zsh` → `zsh/common.zsh` | `zsh/common.zsh` → `zsh/container.zsh` |
+| 失敗したとき | そこで止まる | 残りを続け、終了コード 0 で終わる（dotfiles のせいでコンテナの作成を失敗させない） |
+
+コンテナでは、次のものを**設定しません**。Python・CUDA・ビルドの設定は、チームのイメージ（Dockerfile と `uv.lock`）が決めるためです。
+
+- `CUDA_HOME`・`LD_LIBRARY_PATH`・`PYTHONPATH`
+- `CMAKE_USER_MAKE_RULES_OVERRIDE`・ccache
+- pyenv・nvm・cargo・keychain
+
+代わりに、ROS 2（`/opt/ros/<distro>/setup.zsh`）を読み込み、プロジェクトの仮想環境（`$VIRTUAL_ENV`、`$UV_PROJECT_ENVIRONMENT`、どちらも無ければ `/opt/venv`）を PATH の先頭に置きます。
+
+### イメージ側に入れておくもの
+
+dotfiles はコンテナで apt を使いません。次のものは、チームの Dockerfile で入れておきます。
+
+- 必須: `zsh`・`git`・`curl`・`ca-certificates`
+- あるとよい: `unzip`（無ければ `python3` で展開）、`file`（Yazi のプレビュー）、`ripgrep`・`fd-find`・`bat`
+
+### 調整
+
+| やりたいこと | 方法 |
+|---|---|
+| コンテナで入れるツールを変える | `install.sh` の `CONTAINER_TOOLS` の既定値を変える。または、`install.sh` が実行される時点のコンテナ内に環境変数 `DOTFILES_CONTAINER_TOOLS="fzf starship"` を設定しておく |
+| 判定を上書きする | `DOTFILES_ENV=container` または `DOTFILES_ENV=host`（`install.sh --container` / `--host` でも同じ） |
+| バイナリの置き場所を変える | `INSTALL_DIR=/path/to/bin` |
+| このマシンだけの設定を足す | `~/.zshrc.local`（Git 管理しない。ホストでもコンテナでも最後に読み込まれる） |
+
+### 動作確認
+
+```bash
+bash tests/test-install.sh            # Docker なしで確認（空のホームと偽の sudo を使う）
+bash tests/test-install.sh --docker   # 本物のコンテナ（ubuntu:24.04、一般ユーザー、sudo なし）で確認
+```
+
+実際のホームディレクトリには触りません。ツール本体をダウンロードするので 1〜2 分かかります。
+
+### 履歴を残したいとき
+
+Atuin と zoxide の履歴は `~/.local/share` に入るので、コンテナを作り直すと消えます。残したい場合は、`devcontainer.json` でここを名前付きボリュームにします。
 
 ## ⚙️ 個人設定のカスタマイズ
 
@@ -198,7 +276,14 @@ dotfiles/
 ├── .gitignore                   # Git除外設定
 │
 ├── Shell設定
-├── zshrc                        # zsh設定ファイル
+├── zshrc                        # 環境を判定して zsh/*.zsh を読み込むだけ
+├── zsh/
+│   ├── common.zsh               # どこでも使う設定（Oh My Zsh、Starship、fzf、Atuin、zoxide）
+│   ├── host.zsh                 # ホスト専用（CUDA、pyenv、nvm、ccache、keychain）
+│   └── container.zsh            # コンテナ専用（ROS 2、仮想環境を PATH の先頭へ）
+├── lib/
+│   ├── detect-env.sh            # ホストかコンテナかを判定（zsh と bash の両方から使う）
+│   └── common.sh                # インストールスクリプト共通の関数（install_bin など）
 ├── .aliases                     # エイリアス集
 ├── .functions                   # カスタム関数集
 │
@@ -227,12 +312,17 @@ dotfiles/
 │   └── config                   # SSH接続設定（テンプレート）
 │
 ├── Claude Code設定
-├── claude-code/
-│   └── config.json              # Claude Code設定
+├── claude/
+│   ├── settings.json            # ~/.claude/settings.json にリンクされる個人設定
+│   └── CLAUDE.md                # ~/.claude/CLAUDE.md にリンクされる個人の指示
+│
+├── テスト
+├── tests/
+│   ├── test-install.sh          # コンテナ用インストールの確認
+│   └── test-c-cpp.sh            # C/C++ 環境の確認
 │
 ├── インストールスクリプト
 └── scripts/
-    ├── install-base.sh          # 基本ツール
     ├── install-node.sh          # Node.js
     ├── install-rust.sh          # Rust
     ├── install-c-cpp.sh         # C/C++
@@ -673,7 +763,7 @@ source .venv/bin/activate
 uv pip install torch torchvision numpy pandas matplotlib
 ```
 
-### Node.js/Claude Codeが見つからない
+### Node.jsが見つからない
 
 nvmの環境変数が読み込まれていない可能性があります。
 

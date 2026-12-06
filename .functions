@@ -7,10 +7,9 @@
 # 仮想環境の簡単作成
 mkvenv() {
     local env_name="${1:-.venv}"
-    python3 -m venv "$env_name"
+    uv venv "$env_name" || return 1
     source "$env_name/bin/activate"
-    pip install --upgrade pip
-    echo "✅ Virtual environment '$env_name' created and activated"
+    echo "✅ Virtual environment '$env_name' created and activated (パッケージは uv pip install <pkg>)"
 }
 
 # 仮想環境の削除
@@ -38,9 +37,8 @@ newproject() {
     cd ~/projects/$project_name
     
     # 仮想環境作成
-    python3 -m venv .venv
+    uv venv .venv || return 1
     source .venv/bin/activate
-    pip install --upgrade pip
     
     # Git初期化
     git init

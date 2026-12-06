@@ -3,43 +3,47 @@
 
 set -e
 
+# DOTFILES_DIR・IN_CONTAINER・INSTALL_DIR と install_bin などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== Yazi セットアップ ==="
 
 # Yaziのインストール
 if ! command -v yazi &> /dev/null; then
     echo "Yazi をインストール中..."
-    if ! command -v unzip &> /dev/null; then
-        sudo apt-get install -y unzip
-    fi
     WORK_DIR=$(mktemp -d)
     curl -Lo "${WORK_DIR}/yazi.zip" \
         "https://github.com/sxyazi/yazi/releases/latest/download/yazi-x86_64-unknown-linux-musl.zip"
-    unzip -q "${WORK_DIR}/yazi.zip" -d "${WORK_DIR}"
-    sudo install "${WORK_DIR}/yazi-x86_64-unknown-linux-musl/yazi" /usr/local/bin
-    sudo install "${WORK_DIR}/yazi-x86_64-unknown-linux-musl/ya" /usr/local/bin
+    extract_zip "${WORK_DIR}/yazi.zip" "${WORK_DIR}"
+    install_bin "${WORK_DIR}/yazi-x86_64-unknown-linux-musl/yazi" \
+                "${WORK_DIR}/yazi-x86_64-unknown-linux-musl/ya"
     rm -rf "${WORK_DIR}"
 else
     echo "Yazi は既にインストールされています"
 fi
 
-# 推奨依存ツールの確認
-echo "依存ツールを確認中..."
-if ! command -v file &> /dev/null; then
-    sudo apt-get install -y file
-fi
-
-# オプションの依存ツール（プレビュー機能向上）
-for tool in ffmpegthumbnailer unar jq poppler-utils imagemagick; do
-    if ! dpkg -l "$tool" &>/dev/null 2>&1; then
-        echo "  オプションツール $tool をインストール中..."
-        sudo apt-get install -y "$tool" 2>/dev/null || echo "  ⚠️  $tool のインストールをスキップ"
+# 依存ツール（apt）。コンテナでは入れない: 必要ならチームのイメージ側に入れる
+if [ -n "$IN_CONTAINER" ]; then
+    command -v file &> /dev/null || echo "  ℹ️  file コマンドがありません（プレビューの種類判定に使う。イメージ側で入れる）"
+else
+    echo "依存ツールを確認中..."
+    if ! command -v file &> /dev/null; then
+        apt_install file
     fi
-done
+
+    # オプションの依存ツール（プレビュー機能向上）
+    for tool in ffmpegthumbnailer unar jq poppler-utils imagemagick; do
+        if ! dpkg -s "$tool" &>/dev/null; then
+            echo "  オプションツール $tool をインストール中..."
+            apt_install "$tool" 2>/dev/null || echo "  ⚠️  $tool のインストールをスキップ"
+        fi
+    done
+fi
 
 # 設定ファイルをシンボリックリンク
 mkdir -p "$HOME/.config/yazi"
-if [ -f "$HOME/dotfiles/yazi/yazi.toml" ]; then
-    ln -sf "$HOME/dotfiles/yazi/yazi.toml" "$HOME/.config/yazi/yazi.toml"
+if [ -f "$DOTFILES_DIR/yazi/yazi.toml" ]; then
+    ln -sf "$DOTFILES_DIR/yazi/yazi.toml" "$HOME/.config/yazi/yazi.toml"
     echo "yazi.toml をリンクしました"
 fi
 

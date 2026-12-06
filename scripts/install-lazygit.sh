@@ -3,6 +3,9 @@
 
 set -e
 
+# DOTFILES_DIR・IN_CONTAINER・INSTALL_DIR と install_bin などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== lazygit セットアップ ==="
 
 # lazygitのインストール
@@ -21,7 +24,7 @@ if ! command -v lazygit &> /dev/null; then
     curl -Lo "${WORK_DIR}/lazygit.tar.gz" \
         "https://github.com/jesseduffield/lazygit/releases/download/v${LAZYGIT_VERSION}/lazygit_${LAZYGIT_VERSION}_Linux_x86_64.tar.gz"
     tar xf "${WORK_DIR}/lazygit.tar.gz" -C "${WORK_DIR}" lazygit
-    sudo install "${WORK_DIR}/lazygit" /usr/local/bin
+    install_bin "${WORK_DIR}/lazygit"
     rm -rf "${WORK_DIR}"
 else
     echo "lazygit は既にインストールされています"
@@ -29,8 +32,8 @@ fi
 
 # 設定ファイルをシンボリックリンク
 mkdir -p "$HOME/.config/lazygit"
-if [ -f "$HOME/dotfiles/lazygit/config.yml" ]; then
-    ln -sf "$HOME/dotfiles/lazygit/config.yml" "$HOME/.config/lazygit/config.yml"
+if [ -f "$DOTFILES_DIR/lazygit/config.yml" ]; then
+    ln -sf "$DOTFILES_DIR/lazygit/config.yml" "$HOME/.config/lazygit/config.yml"
     echo "lazygit config.yml をリンクしました"
 fi
 
