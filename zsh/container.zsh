@@ -1,9 +1,10 @@
 # ===============================================
 # zsh/container.zsh - コンテナ専用の設定
 # ===============================================
-# common.zsh の後に読み込む。ここでやるのは 2 つだけ:
+# common.zsh の後に読み込む。ここでやるのは 3 つだけ:
 #   1. ROS 2 の環境を読み込む
-#   2. プロジェクトの仮想環境を PATH の先頭に戻す
+#   2. ROS 2 / colcon の Tab 補完を登録し直す
+#   3. プロジェクトの仮想環境を PATH の先頭に戻す
 # CUDA・PYTHONPATH・CMake・pyenv などは設定しない（イメージ側が決める）。
 
 # === ROS 2 ===
@@ -17,6 +18,16 @@ if [ -z "$AMENT_PREFIX_PATH" ]; then
     done
     unset _ros_setup
 fi
+
+# === ROS 2 / colcon の Tab 補完 ===
+# イメージ側（/etc/zsh/zshrc）が登録した補完は、common.zsh の oh-my-zsh が補完を初期化し直すときに消える。
+# ここは oh-my-zsh の後なので、登録し直す。ファイルが無い環境（ROS の無いコンテナ）では何もしない。
+# colcon を先に読む（colcon 側が補完を初期化し直すので、ros2 を後にする）。
+for _comp in /usr/share/colcon_argcomplete/hook/colcon-argcomplete.zsh \
+             /opt/ros/${ROS_DISTRO:-jazzy}/share/ros2cli/environment/ros2-argcomplete.zsh; do
+    [ -f "$_comp" ] && source "$_comp"
+done
+unset _comp
 
 # === プロジェクトの仮想環境を最優先にする ===
 # common.zsh が ~/.local/bin などを PATH の先頭に足すので、そのままだと個人で入れた
