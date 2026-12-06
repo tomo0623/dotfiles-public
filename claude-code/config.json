@@ -1,8 +1,0 @@
-{
-  "// ": "Claude Code設定ファイル（テンプレート）",
-  "// ": "実際の設定は claude-code コマンドで行ってください",
-
-  "editor": "code",
-  "model": "claude-sonnet-4-6",
-  "autoSave": true
-}
