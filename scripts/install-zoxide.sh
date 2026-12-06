@@ -3,11 +3,14 @@
 
 set -e
 
+# DOTFILES_DIR・IN_CONTAINER・INSTALL_DIR と install_bin などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== Zoxide セットアップ ==="
 
 # fzfのインストール（ziコマンドに必要）
-SCRIPTS_DIR="$(dirname "$0")"
-if ! command -v fzf &> /dev/null; then
+SCRIPTS_DIR="$DOTFILES_DIR/scripts"
+if ! command -v fzf &> /dev/null && [ ! -x "$HOME/.fzf/bin/fzf" ]; then
     echo "fzfをインストール中（ziコマンドに必要）..."
     if [ -f "$SCRIPTS_DIR/install-fzf.sh" ]; then
         bash "$SCRIPTS_DIR/install-fzf.sh"

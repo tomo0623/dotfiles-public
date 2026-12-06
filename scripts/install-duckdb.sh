@@ -3,19 +3,19 @@
 
 set -e
 
+# DOTFILES_DIR・IN_CONTAINER・INSTALL_DIR と install_bin などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== DuckDB セットアップ ==="
 
 # DuckDB CLIのインストール
 if ! command -v duckdb &> /dev/null; then
     echo "DuckDB CLI をインストール中..."
-    if ! command -v unzip &> /dev/null; then
-        sudo apt-get install -y unzip
-    fi
     WORK_DIR=$(mktemp -d)
     curl -Lo "${WORK_DIR}/duckdb.zip" \
         "https://github.com/duckdb/duckdb/releases/latest/download/duckdb_cli-linux-amd64.zip"
-    unzip -q "${WORK_DIR}/duckdb.zip" -d "${WORK_DIR}"
-    sudo install "${WORK_DIR}/duckdb" /usr/local/bin
+    extract_zip "${WORK_DIR}/duckdb.zip" "${WORK_DIR}"
+    install_bin "${WORK_DIR}/duckdb"
     rm -rf "${WORK_DIR}"
 else
     echo "DuckDB は既にインストールされています"
@@ -25,7 +25,6 @@ fi
 echo ""
 echo "📌 Python から DuckDB を使う場合:"
 echo "  仮想環境内で: uv pip install duckdb"
-echo "  または:       pip install duckdb"
 
 echo ""
 echo "✅ DuckDB のセットアップ完了"

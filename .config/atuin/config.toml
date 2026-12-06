@@ -7,8 +7,13 @@ inline_height = 20
 # ディレクトリフィルタを有効化
 filter_mode_shell_up_key_binding = "directory"
 
-# 同期機能を無効化（ローカルのみ使用）
-sync_address = ""
+# 同期しない（ローカルのみ使用）
+# sync_address = "" と書く方法は、新しい Atuin では設定エラーになるので使わない。
+auto_sync = false
+
+# 検索UI設定（[stats] より上に書く。下に書くと [stats] の中の項目として扱われ、効かない）
+show_preview = true
+max_preview_height = 4
 
 # 統計を有効化
 [stats]
@@ -21,7 +26,3 @@ common_subcommands = [
   "pnpm"
 ]
 common_prefix = ["sudo"]
-
-# 検索UI設定
-show_preview = true
-max_preview_height = 4

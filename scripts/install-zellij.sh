@@ -3,6 +3,9 @@
 
 set -e
 
+# DOTFILES_DIR・IN_CONTAINER・INSTALL_DIR と install_bin などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== Zellij セットアップ ==="
 
 # Zellijのインストール
@@ -12,7 +15,7 @@ if ! command -v zellij &> /dev/null; then
     curl -Lo "${WORK_DIR}/zellij.tar.gz" \
         "https://github.com/zellij-org/zellij/releases/latest/download/zellij-x86_64-unknown-linux-musl.tar.gz"
     tar xf "${WORK_DIR}/zellij.tar.gz" -C "${WORK_DIR}"
-    sudo install "${WORK_DIR}/zellij" /usr/local/bin
+    install_bin "${WORK_DIR}/zellij"
     rm -rf "${WORK_DIR}"
 else
     echo "Zellij は既にインストールされています"
@@ -20,8 +23,8 @@ fi
 
 # 設定ファイルをシンボリックリンク
 mkdir -p "$HOME/.config/zellij"
-if [ -f "$HOME/dotfiles/zellij/config.kdl" ]; then
-    ln -sf "$HOME/dotfiles/zellij/config.kdl" "$HOME/.config/zellij/config.kdl"
+if [ -f "$DOTFILES_DIR/zellij/config.kdl" ]; then
+    ln -sf "$DOTFILES_DIR/zellij/config.kdl" "$HOME/.config/zellij/config.kdl"
     echo "zellij config.kdl をリンクしました"
 fi
 

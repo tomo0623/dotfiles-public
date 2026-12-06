@@ -36,7 +36,14 @@ uv pip install numpy pandas    # パッケージインストール
 ```
 dotfiles/
 ├── CLAUDE.md              # このファイル
-├── zshrc                  # zsh設定（oh-my-zsh + Starship）
+├── zshrc                  # 環境を判定して zsh/*.zsh を読み込むだけ
+├── zsh/
+│   ├── common.zsh         # どこでも使う設定（oh-my-zsh + Starship + fzf + Atuin + zoxide）
+│   ├── host.zsh           # ホスト専用（CUDA、pyenv、nvm、ccache、keychain）
+│   └── container.zsh      # コンテナ専用（ROS 2、仮想環境を PATH の先頭へ）
+├── lib/
+│   ├── detect-env.sh      # ホストかコンテナかを判定（DOTFILES_ENV）
+│   └── common.sh          # スクリプト共通の変数と関数
 ├── .aliases               # エイリアス
 ├── .functions             # カスタム関数
 ├── starship/
@@ -59,12 +66,28 @@ dotfiles/
 ### バイナリツール（GitHub Releases からダウンロード）
 
 ```bash
+set -e
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 WORK_DIR=$(mktemp -d)
 curl -Lo "${WORK_DIR}/tool.tar.gz" "https://github.com/.../releases/latest/download/..."
 tar xf "${WORK_DIR}/tool.tar.gz" -C "${WORK_DIR}"
-sudo install "${WORK_DIR}/tool" /usr/local/bin
+install_bin "${WORK_DIR}/tool"      # sudo install ... /usr/local/bin と直接書かない
 rm -rf "${WORK_DIR}"
 ```
+
+### ホストとコンテナの両方で動かすための決まり
+
+このリポジトリは、ホストでも Dev Container の中でも使う。スクリプトを足す・直すときは次を守る。
+
+- 先頭で `lib/common.sh` を source する。`DOTFILES_DIR`・`IN_CONTAINER`・`INSTALL_DIR` と共通関数が使える
+- バイナリは `install_bin` で置く（ホストは `/usr/local/bin`、コンテナは `~/.local/bin`。書き込めるなら sudo を使わない）
+- apt は `apt_install` で呼ぶ（コンテナでは何もしない。必要なものはチームのイメージ側に入れる）
+- dotfiles の場所は `$HOME/dotfiles` と決め打ちせず、`$DOTFILES_DIR`（zsh の中では `$DOTFILES`）を使う
+- インストーラーに `~/.zshrc` を書き換えさせない（`~/.zshrc` はこのリポジトリへのリンクなので、差分が出る）。読み込みは `zsh/common.zsh` に書く
+- コンテナで入力を求めない（`read` を使うなら、ホストでだけ・端末があるときだけ）
+- zsh の設定は、どこでも使うものを `zsh/common.zsh`、ホストだけのものを `zsh/host.zsh`、コンテナだけのものを `zsh/container.zsh` に書く
+- 変更したら `bash tests/test-install.sh` を実行する
 
 ### Python製CLIツール
 
@@ -75,8 +98,7 @@ uv tool install <tool>
 ### 設定ファイルのリンク
 
 ```bash
-mkdir -p "$HOME/.config/<tool>"
-ln -sf "$HOME/dotfiles/<tool>/config" "$HOME/.config/<tool>/config"
+link_config "<tool>/config" "$HOME/.config/<tool>/config"
 ```
 
 ## シェル環境
