@@ -10,16 +10,25 @@ echo "=== DuckDB セットアップ ==="
 
 # DuckDB CLIのインストール
 if ! command -v duckdb &> /dev/null; then
+    require_install_dir DuckDB
     echo "DuckDB CLI をインストール中..."
     WORK_DIR=$(mktemp -d)
-    curl -Lo "${WORK_DIR}/duckdb.zip" \
-        "https://github.com/duckdb/duckdb/releases/latest/download/duckdb_cli-linux-amd64.zip"
-    extract_zip "${WORK_DIR}/duckdb.zip" "${WORK_DIR}"
+    # 配布ファイルは duckdb-cli-linux-<arch>.tar.gz（以前の duckdb_cli-linux-amd64.zip は無くなった）
+    case "$(uname -m)" in
+        aarch64 | arm64) DUCKDB_ARCH=arm64 ;;
+        *)               DUCKDB_ARCH=amd64 ;;
+    esac
+    curl -fLo "${WORK_DIR}/duckdb.tar.gz" \
+        "https://github.com/duckdb/duckdb/releases/latest/download/duckdb-cli-linux-${DUCKDB_ARCH}.tar.gz"
+    tar xf "${WORK_DIR}/duckdb.tar.gz" -C "${WORK_DIR}"
     install_bin "${WORK_DIR}/duckdb"
     rm -rf "${WORK_DIR}"
 else
     echo "DuckDB は既にインストールされています"
 fi
+
+# 管理者が共有のバイナリだけを入れているときは、ここまで（設定のリンクは各ユーザーの install.sh が張る）
+bin_only && exit 0
 
 # Python拡張のインストール（pipxではなくuvで仮想環境内に入れることを推奨）
 echo ""

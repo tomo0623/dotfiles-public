@@ -1,78 +1,44 @@
 #!/bin/bash
 # Python開発環境セットアップスクリプト
+#
+# uv・pyenv・poetry と各ツールは、すべてホームの下に入る（sudo 不要）。
+# apt で入れるもの（python3-dev や、pyenv で Python をビルドするためのライブラリ）は
+# setup-admin.sh の python グループ。無くても uv は使えるので、不足は知らせるだけで先へ進む。
 
 set -e
 
+# DOTFILES_DIR と ensure_uv・ensure_system_groups などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== Python開発環境セットアップ ==="
 
-# Python基本パッケージ
-sudo apt install -y \
-    python3-pip \
-    python3-venv \
-    python3-dev \
-    python3-full \
-    pipx \
-    build-essential
+# システムパッケージ（apt）。管理者なら入れる。そうでなければ依頼文を表示して続ける
+ensure_system_groups python \
+    || echo "ℹ️  python グループの apt パッケージが不足しています（uv で作る環境には影響しません。続けます）"
 
-# pipxのパス設定
-pipx ensurepath
+# uvのインストール（高速パッケージマネージャ・仮想環境管理）
+if command -v uv &> /dev/null; then
+    echo "uv は既にインストールされています"
+fi
+ensure_uv
 
 # pyenvのインストール（複数Pythonバージョン管理）
+# ※ pyenv で Python をビルドするには python グループの apt パッケージが要る。
+#    無い環境では、ビルド済みの Python を入れる uv python install 3.12 が使える。
 if [ ! -d "$HOME/.pyenv" ]; then
     echo "pyenvをインストール中..."
-    curl https://pyenv.run | bash
-    
-    # pyenv必須の依存関係
-    sudo apt install -y \
-        make \
-        libssl-dev \
-        zlib1g-dev \
-        libbz2-dev \
-        libreadline-dev \
-        libsqlite3-dev \
-        wget \
-        curl \
-        llvm \
-        libncursesw5-dev \
-        xz-utils \
-        tk-dev \
-        libxml2-dev \
-        libxmlsec1-dev \
-        libffi-dev \
-        liblzma-dev
+    curl -fsSL https://pyenv.run | bash
 else
     echo "pyenv は既にインストールされています"
 fi
 
-# poetryのインストール（パッケージ管理）
-if ! command -v poetry &> /dev/null; then
-    echo "poetryをインストール中..."
-    curl -sSL https://install.python-poetry.org | python3 -
-else
-    echo "poetry は既にインストールされています"
-fi
-
-# uvのインストール（高速パッケージマネージャ・仮想環境管理）
-if ! command -v uv &> /dev/null; then
-    echo "uvをインストール中..."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    source "$HOME/.local/bin/env"
-else
-    echo "uv は既にインストールされています"
-fi
-
 # よく使うツールのインストール（uv toolでグローバルインストール）
 echo "Python開発ツールをインストール中..."
-uv tool install ipython
-uv tool install jupyterlab
-uv tool install black
-uv tool install ruff       # flake8より高速なリンター
-uv tool install mypy
-uv tool install pytest
-uv tool install httpie
+failed=()
+for tool in poetry ipython jupyterlab black ruff mypy pytest httpie; do
+    uv tool install "$tool" || failed+=("$tool")
+done
 
-echo ""
-echo "✅ Python開発環境のセットアップ完了"
 echo ""
 echo "📌 プロジェクトの開始方法："
 echo "   1. プロジェクトディレクトリ作成: mkdir my-project && cd my-project"
@@ -81,5 +47,10 @@ echo "   3. 仮想環境有効化:             source .venv/bin/activate"
 echo "   4. パッケージインストール:      uv pip install numpy pandas torch ..."
 echo "   5. グローバルツール実行:        uv tool install <tool> / uvx <tool>"
 echo ""
-python3 --version 2>/dev/null || echo "python3: バージョン確認失敗"
+python3 --version 2>/dev/null || echo "python3: 未インストール（uv python install 3.12 で入れられます）"
 uv --version 2>/dev/null || echo "uv: バージョン確認失敗"
+if [ ${#failed[@]} -gt 0 ]; then
+    echo "❌ インストールに失敗したツール: ${failed[*]}"
+    exit 1
+fi
+echo "✅ Python開発環境のセットアップ完了"

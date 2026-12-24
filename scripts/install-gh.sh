@@ -1,27 +1,26 @@
 #!/bin/bash
 # GitHub CLI (gh) セットアップスクリプト
+#
+# gh は apt で入れる（setup-admin.sh の cli グループ。GitHub 公式の apt リポジトリを登録するので、
+# apt upgrade で更新される）。全ユーザーで共有するもので、入れるには管理者権限が要る。
+#   管理者のアカウント: このスクリプトが setup-admin.sh を呼んで入れる
+#   それ以外:           管理者に頼むコマンドを表示して終わる（終了コード 20）
 
 set -e
 
+# DOTFILES_DIR・IN_CONTAINER と ensure_system_groups などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== GitHub CLI (gh) セットアップ ==="
 
-# ghのインストール
-if ! command -v gh &> /dev/null; then
-    echo "GitHub CLI をインストール中..."
-
-    # 公式aptリポジトリを追加
-    sudo mkdir -p -m 755 /etc/apt/keyrings
-    wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg \
-        | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null
-    sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
-        | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-    sudo apt-get update
-    sudo apt-get install gh -y
-else
+if command -v gh &> /dev/null; then
     echo "GitHub CLI は既にインストールされています"
-    echo "最新版に更新中..."
-    sudo apt-get update && sudo apt-get install --only-upgrade gh -y 2>/dev/null || true
+else
+    ensure_system_groups cli || true
+    if ! command -v gh &> /dev/null; then
+        echo "⏸  GitHub CLI: 管理者に cli グループ（gh）を入れてもらってから、もう一度実行してください"
+        exit "$EXIT_PENDING"
+    fi
 fi
 
 echo ""

@@ -10,18 +10,26 @@ echo "=== Starship セットアップ ==="
 
 # Starshipのインストール
 if ! command -v starship &> /dev/null; then
+    require_install_dir Starship
     echo "Starshipをインストール中..."
-    # INSTALL_DIR に書き込めるとき（コンテナの ~/.local/bin など）は、そこへ sudo なしで入れる。
-    # 書き込めないとき（ホストの /usr/local/bin）は、公式インストーラーが sudo で入れる。
-    mkdir -p "$INSTALL_DIR" 2>/dev/null || true
-    if [ -w "$INSTALL_DIR" ]; then
-        curl -sS https://starship.rs/install.sh | sh -s -- --yes --bin-dir "$INSTALL_DIR"
-    else
-        curl -sS https://starship.rs/install.sh | sh -s -- --yes
-    fi
+    # 公式の install.sh は、置き場所に書き込めないと自分で sudo を呼ぶ。sudo の扱いを install_bin に
+    # 揃えるため、リリースの tar.gz を直接取ってくる。
+    case "$(uname -m)" in
+        aarch64 | arm64) STARSHIP_ARCH=aarch64 ;;
+        *)               STARSHIP_ARCH=x86_64 ;;
+    esac
+    WORK_DIR=$(mktemp -d)
+    curl -fLo "${WORK_DIR}/starship.tar.gz" \
+        "https://github.com/starship/starship/releases/latest/download/starship-${STARSHIP_ARCH}-unknown-linux-musl.tar.gz"
+    tar xf "${WORK_DIR}/starship.tar.gz" -C "${WORK_DIR}"
+    install_bin "${WORK_DIR}/starship"
+    rm -rf "${WORK_DIR}"
 else
     echo "Starship は既にインストールされています"
 fi
+
+# 管理者が共有のバイナリだけを入れているときは、ここまで（設定のリンクは各ユーザーの install.sh が張る）
+bin_only && exit 0
 
 # 設定ファイルをシンボリックリンク
 mkdir -p "$HOME/.config"
@@ -33,8 +41,5 @@ fi
 echo ""
 echo "✅ Starship のセットアップ完了"
 starship --version 2>/dev/null || echo "starship: バージョン確認失敗（シェルの再起動が必要かもしれません）"
-echo ""
-echo "注意: zshrc で ZSH_THEME=\"\" を設定し、oh-my-zshの後に"
-echo "  eval \"\$(starship init zsh)\" を追加してください（install-all.sh 実行時は自動設定済み）"
 echo ""
 echo "💡 設定ファイル: ~/.config/starship.toml"

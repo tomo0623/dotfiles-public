@@ -10,9 +10,15 @@ echo "=== Typst セットアップ ==="
 
 # Typstのインストール
 if ! command -v typst &> /dev/null; then
+    require_install_dir Typst
+    # 配布は tar.xz。展開に xz が要る
+    if ! command -v xz &> /dev/null; then
+        echo "⏸  Typst: tar.xz を展開する xz がありません。管理者に base グループ（xz-utils）を入れてもらってから、もう一度実行してください"
+        exit "$EXIT_PENDING"
+    fi
     echo "Typst をインストール中..."
     WORK_DIR=$(mktemp -d)
-    curl -Lo "${WORK_DIR}/typst.tar.xz" \
+    curl -fLo "${WORK_DIR}/typst.tar.xz" \
         "https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz"
     tar xf "${WORK_DIR}/typst.tar.xz" -C "${WORK_DIR}"
     install_bin "${WORK_DIR}/typst-x86_64-unknown-linux-musl/typst"

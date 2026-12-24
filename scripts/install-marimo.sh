@@ -3,14 +3,13 @@
 
 set -e
 
+# DOTFILES_DIR と ensure_uv などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== marimo セットアップ ==="
 
 # uvが必要（install-python.sh でインストール済みのはずだが念のため確認）
-if ! command -v uv &> /dev/null; then
-    echo "uvをインストール中..."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    source "$HOME/.local/bin/env"
-fi
+ensure_uv
 
 # marimoのインストール
 if ! command -v marimo &> /dev/null; then
@@ -19,7 +18,8 @@ if ! command -v marimo &> /dev/null; then
 else
     echo "marimo は既にインストールされています"
     echo "最新版に更新中..."
-    uv tool upgrade marimo
+    # uv tool 以外で入れた marimo のときは更新できないが、失敗にはしない
+    uv tool upgrade marimo || echo "ℹ️  uv tool で入れた marimo ではないので、更新はスキップします"
 fi
 
 echo ""

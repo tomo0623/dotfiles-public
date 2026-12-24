@@ -10,9 +10,10 @@ echo "=== Zellij セットアップ ==="
 
 # Zellijのインストール
 if ! command -v zellij &> /dev/null; then
+    require_install_dir Zellij
     echo "Zellij をインストール中..."
     WORK_DIR=$(mktemp -d)
-    curl -Lo "${WORK_DIR}/zellij.tar.gz" \
+    curl -fLo "${WORK_DIR}/zellij.tar.gz" \
         "https://github.com/zellij-org/zellij/releases/latest/download/zellij-x86_64-unknown-linux-musl.tar.gz"
     tar xf "${WORK_DIR}/zellij.tar.gz" -C "${WORK_DIR}"
     install_bin "${WORK_DIR}/zellij"
@@ -20,6 +21,9 @@ if ! command -v zellij &> /dev/null; then
 else
     echo "Zellij は既にインストールされています"
 fi
+
+# 管理者が共有のバイナリだけを入れているときは、ここまで（設定のリンクは各ユーザーの install.sh が張る）
+bin_only && exit 0
 
 # 設定ファイルをシンボリックリンク
 mkdir -p "$HOME/.config/zellij"

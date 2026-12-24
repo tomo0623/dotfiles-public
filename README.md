@@ -11,6 +11,7 @@ Linux（Ubuntu）の開発環境をまとめて構築するための dotfiles �
 - **モジュール式**: 必要なツールだけを選択インストール可能
 - **機械学習特化**: CUDA、PyTorch、各種MLツールに最適化
 - **複数環境対応**: Ubuntu/Kubuntu、クラウドGPU環境でも同じ設定を再現
+- **管理者と一般アカウントで役割を分ける**: 全員で共有するもの（apt パッケージと `/usr/local/bin` のツール）は管理者が 1 回入れ、各ユーザーは sudo なしで個人の設定を入れる（[詳細](#-管理者権限sudoの無いアカウントで使う)）
 - **ホストとコンテナの両対応**: 同じリポジトリを、ホストでも Dev Container の中でも使える（[詳細](#-コンテナdev-containerで使う)）
 
 ## 📦 含まれるツール
@@ -22,7 +23,8 @@ Linux（Ubuntu）の開発環境をまとめて構築するための dotfiles �
 - **Git Tools**: lazygit（TUI Gitクライアント）、GitHub CLI (gh)
 - **AI Tools（オプション）**: Claude Code（AI支援コーディング）
 - **Node.js**: nvm + npm/yarn/pnpm
-- **Rust**: rustup + Cargo + 便利なツール（ripgrep, fd, bat, eza等）
+- **CLI Tools**: ripgrep, fd, bat, eza（apt。`ls`・`cat`・`grep` を置き換える）
+- **Rust（オプション）**: rustup + Cargo + cargo-edit / cargo-watch（Rust で開発する人向け）
 - **C/C++**: gcc, g++, clang, cmake, gdb, valgrind等
 - **Python**: uv（メイン）+ pyenv + poetry + 機械学習ライブラリ
 - **ML Tools**: PyTorch, TensorFlow, JupyterLab等
@@ -50,9 +52,11 @@ DOTFILES_REPO=https://github.com/tomo0623/dotfiles-public.git bash setup.sh
 
 **setup.sh が行うこと:**
 
-1. 基本パッケージインストール（git, curl, wget, zsh）
+1. `git` と `curl` があるかを確認（無ければ、管理者のアカウントでは apt で入れる。一般のアカウントでは、管理者に頼むコマンドを表示して終わる）
 2. dotfiles を `~/dotfiles` へ HTTPS で clone
-3. `install.sh` を起動（↓）
+3. `install.sh` を起動（↓）。`setup.sh` に付けた引数は、そのまま `install.sh` に渡る
+
+管理者権限（sudo）の無いアカウントでも、同じコマンドで実行できます。そのときの動作は[こちら](#-管理者権限sudoの無いアカウントで使う)。
 
 ### 2. dotfiles clone 済みの場合
 
@@ -70,27 +74,34 @@ bash install.sh
 ```
 1) 基本設定のみ（zsh, vim, git）
 2) + Node.js & npm
-3) + Rust                 # ※ C/C++環境を自動でインストール
+3) + Rust（Rust で開発する人向け）  # ※ C/C++環境を自動でインストール
 4) + C/C++ 開発環境
 5) + Python開発環境（uv）
 6) + AI Tools（Claude Code）※オプション
-7) + Shell Tools（Atuin, Zoxide, fzf, Starship, lazygit, gh, Zellij, Yazi）
+7) + Shell Tools（rg/fd/bat/eza, Atuin, Zoxide, fzf, Starship, lazygit, gh, Zellij, Yazi）
 8) + 機械学習・データツール（JupyterLab, marimo, DuckDB, Typst）
-9) すべてインストール（推奨）  # → install-all.sh を実行（AI Tools は y/N で確認）
+9) すべてインストール（推奨）  # AI Tools と Rust は y/N で確認
 c) カスタム選択
 ```
 
-AI Tools はオプションです。「9) すべてインストール」でも確認で `y` を選んだ場合のみインストールされます。
-`install-all.sh` を直接実行する場合は `--with-ai` を付けると AI Tools も含めます：
+AI Tools と Rust はオプションです。「9) すべてインストール」でも、確認で `y` を選んだ場合のみインストールされます。
+
+- **AI Tools（Claude Code）**: 使う人だけが入れる
+- **Rust**: Rust で開発する人だけが入れる（ホームに約 1.5GB）。`rg`・`fd`・`bat`・`eza` は apt で入るので、これらのために Rust を入れる必要はありません
+
+`install-all.sh` を直接実行する場合や、メニューを出さずに実行する場合は、オプションで指定します：
 
 ```bash
-bash ~/dotfiles/scripts/install-all.sh            # AI Tools なし
-bash ~/dotfiles/scripts/install-all.sh --with-ai  # AI Tools あり
+bash ~/dotfiles/scripts/install-all.sh                         # AI Tools と Rust なし
+bash ~/dotfiles/scripts/install-all.sh --with-ai               # AI Tools あり
+bash ~/dotfiles/scripts/install-all.sh --with-ai --with-rust   # 両方あり
 ```
 
 **注意事項**:
 
 - 1〜9 いずれを選んでも基本セットアップ（Oh My Zsh・シンボリックリンク・デフォルトシェル変更）は必ず実行されます
+- どれかのツールのインストールに失敗しても、残りを続けて、最後に失敗したものをまとめて表示します
+- 全員で共有するもの（apt パッケージと、`/usr/local/bin` に置く Starship・lazygit・Zellij・Yazi・DuckDB・Typst）は、管理者のアカウントで実行したときだけ入ります。一般のアカウントでは「管理者の対応待ち」として、頼むコマンドを表示します（[詳細](#-管理者権限sudoの無いアカウントで使う)）
 - **Rustのインストールには C/C++ コンパイラが必要です**（選択肢3は自動で先にインストール）
 - **Python環境は `uv` で管理**：グローバルツールは `uv tool install`、仮想環境は `uv venv`
 - 再実行しても安全です（既存ファイルは自動でバックアップされます）
@@ -100,6 +111,10 @@ bash ~/dotfiles/scripts/install-all.sh --with-ai  # AI Tools あり
 ```bash
 bash install.sh --select 7                  # メニューの番号を指定
 bash install.sh --select "fzf starship"     # カスタム選択の名前を指定
+bash install.sh --select 9 --with-ai        # すべて + AI Tools（確認なし）
+bash install.sh --select 9 --with-rust      # すべて + Rust（確認なし）
+bash install.sh --tools-only --select "gh"  # 基本セットアップを飛ばして、ツールだけ入れ直す
+bash install.sh --no-sudo                   # 管理者のアカウントでも sudo を使わない
 ```
 
 ### 4. 個別スクリプトの実行
@@ -109,7 +124,8 @@ bash install.sh --select "fzf starship"     # カスタム選択の名前を指�
 cd ~/dotfiles/scripts
 
 ./install-node.sh          # Node.js環境
-./install-rust.sh          # Rust環境
+./install-rust.sh          # Rust環境（Rust で開発する人向け）
+./install-cli.sh           # rg・fd・bat・eza（apt）
 ./install-c-cpp.sh         # C/C++環境
 ./install-python.sh        # Python環境
 ./install-ml-tools.sh      # ML関連ツール
@@ -123,6 +139,103 @@ cd ~/dotfiles/scripts
 ./install-duckdb.sh        # DuckDB分析DB
 ./install-all.sh           # すべてまとめて
 ```
+
+共有のもの（apt パッケージや `/usr/local/bin` のツール）が要るスクリプトは、管理者のアカウントなら不足分を入れ、そうでなければ「管理者に頼むコマンド」を表示します。
+
+## 🔑 管理者権限（sudo）の無いアカウントで使う
+
+この dotfiles が入れるものは、2 つの層に分かれています。**全員で共有できるものは管理者が 1 回だけ入れ、各アカウントのホームには、個人のものだけを置きます。**
+
+| 層 | 入れるもの | 誰が実行するか | スクリプト |
+|---|---|---|---|
+| 共有 | apt パッケージ（zsh、gcc、cmake、ripgrep、gh など）と、`/usr/local/bin` に置くツール（Starship・lazygit・Zellij・Yazi・DuckDB・Typst） | 管理者が、PC 1 台につき 1 回 | `setup-admin.sh` |
+| 個人 | zsh の設定とリンク、Oh My Zsh、fzf・zoxide・Atuin（履歴）、uv と uv tool、Node.js（nvm）、Rust（rustup）、Claude Code | 各ユーザーが、自分のアカウントで | `setup.sh` / `install.sh` |
+
+個人の層に置いているのは、設定・履歴と、アカウントごとに版を切り替えて使う道具（uv・nvm・rustup）です。これらは、もともと各自のホームに入る作りになっています。
+
+**使う人は、アカウントの種類を気にせず、同じコマンドを実行するだけです。**
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/tomo0623/dotfiles-public/main/setup.sh)
+```
+
+- **管理者のアカウント**（`sudo` グループに入っている）: 不足している共有のものも、続けて入れます（sudo のパスワードを聞かれます）
+- **一般のアカウント**: sudo を一度も使いません。個人の層を入れ、最後に「不足している共有のもの」と「管理者に頼むコマンド」を表示します
+
+最後に出る表示の例：
+
+```
+ℹ️  管理者の対応を待っているもの: cpp starship lazygit gh
+=== 全ユーザーで共有するものの確認（管理者が入れるもの）===
+  ✅ base    すべて入っています
+  ❌ cpp     不足: build-essential cmake clang ...
+             → C/C++ 開発環境と Rust（cargo のビルドに gcc が要る）が使えません
+  ❌ cli     不足: ripgrep fd-find bat eza gh
+             → rg・fd・bat・eza（ls / cat / grep の置き換え）と GitHub CLI が使えません
+  ❌ tools   不足: starship lazygit zellij yazi duckdb typst
+             → Starship（プロンプト）・lazygit・Zellij・Yazi・DuckDB・Typst が使えません
+
+これらを入れるには管理者権限（sudo）が必要です。
+管理者（sudo が使えるアカウント）に、次のコマンドを実行してもらってください。
+（dotfiles のクローンは不要。apt パッケージと、/usr/local/bin に置くツールが入ります）
+
+     bash <(curl -fsSL https://raw.githubusercontent.com/tomo0623/dotfiles-public/main/setup-admin.sh) --groups "cpp cli tools"
+```
+
+不足が apt パッケージだけのときは、`sudo apt-get install -y ...` の 1 行も合わせて表示します。
+
+管理者に入れてもらったあと、自分のアカウントでもう一度 `bash ~/dotfiles/install.sh` を実行すると、待っていたものの設定（Starship の設定ファイルのリンクなど）が入ります。
+
+おすすめの順番は、**先に管理者が `setup-admin.sh` を実行し、そのあと各ユーザーが `setup.sh` を実行する**ことです。こうすると、各ユーザーの実行は 1 回で終わります。
+
+### 管理者が実行するもの（setup-admin.sh）
+
+`setup-admin.sh` は、このファイル単体で動きます（dotfiles のクローンは不要）。共有のものを入れるだけで、管理者のホームの設定には触りません。
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/tomo0623/dotfiles-public/main/setup-admin.sh)
+```
+
+クローン済みなら、次のように使えます。
+
+```bash
+bash ~/dotfiles/setup-admin.sh                      # 不足しているものをすべて入れる
+bash ~/dotfiles/setup-admin.sh --groups "base cpp"  # グループを選んで入れる
+bash ~/dotfiles/setup-admin.sh --chsh alice         # ユーザー alice のログインシェルを zsh に変える
+bash ~/dotfiles/setup-admin.sh --check              # 調べるだけ（sudo 不要。一般のアカウントでも実行できる）
+```
+
+| グループ | 中身 | 無いとどうなるか |
+|---|---|---|
+| `base` | zsh・git・curl・wget・unzip・xz-utils・file・libatomic1 | zsh・git・curl は必須。残りは Yazi・Typst・Node.js が使う |
+| `cli` | ripgrep・fd-find・bat・eza・tokei・gh | `ls`・`cat`・`grep` の置き換えと GitHub CLI が使えない |
+| `tools` | Starship・lazygit・Zellij・Yazi・DuckDB・Typst（apt ではなく、最新のリリースを `/usr/local/bin` に置く） | これらのコマンドが使えない |
+| `cpp` | gcc・clang・cmake・gdb・valgrind・各種 `-dev` ライブラリ・ccache | C/C++ 開発環境と Rust が使えない |
+| `python` | python3-dev・python3-venv と、pyenv で Python をビルドするためのライブラリ | pyenv でのビルドができない（uv だけなら不要） |
+| `ml` | htop・nvtop・tmux・screen | これらのコマンドが無いだけ |
+| `extras` | ffmpegthumbnailer・unar・jq・poppler-utils・imagemagick | Yazi のプレビューの一部が出ない |
+
+- apt パッケージの名前は `setup-admin.sh` の `group_packages` にだけ書いてあります。その OS の apt に無いパッケージ（Ubuntu 22.04 の eza など）は、止まらずに飛ばします
+- gh は GitHub 公式の apt リポジトリを登録して入れるので、`apt upgrade` で更新されます
+- `tools` のツールを更新するときは、`/usr/local/bin` の該当ファイルを消してから、もう一度 `setup-admin.sh` を実行します
+- `rg`・`fd`・`bat` などを cargo などで入れ済みのアカウントでは、同じコマンドがあるので「不足」として扱いません
+
+管理者に頼めない事情があって、`tools` のツールを自分のホームに入れたいときは、置き場所を指定して実行します（アカウントごとに約 210MB 使います）。
+
+```bash
+INSTALL_DIR=~/.local/bin bash ~/dotfiles/install.sh --tools-only --select "starship lazygit zellij yazi duckdb typst"
+```
+
+### 管理者かどうかの判定
+
+`sudo`・`admin`・`wheel` のどれかのグループに入っていれば、管理者として扱います。権限の無いアカウントで `sudo` を試すと管理者に記録が残るので、試さずにグループだけで判定しています。判定を変えたいときは、`--sudo`（sudo を使う）か `--no-sudo`（使わない）を付けます。
+
+### ログインシェル（zsh）
+
+`chsh` は自分のパスワードで実行できるので、ふつうは一般のアカウントでも zsh に切り替わります。LDAP などで管理されたアカウントで失敗したときは、止まらずに、次の 2 つの方法を表示します。
+
+- 管理者に `sudo chsh -s /usr/bin/zsh ユーザー名` を実行してもらう（`setup-admin.sh --chsh ユーザー名` でも同じ）
+- 自分の `~/.bashrc` の最後に `[ -t 1 ] && command -v zsh >/dev/null && exec zsh` を足す
 
 ## 📦 コンテナ（Dev Container）で使う
 
@@ -149,13 +262,14 @@ VS Code の**ユーザー設定**（`settings.json`）に書きます。チー�
 |---|---|---|
 | 判定方法 | 下のどれにも当てはまらない | `REMOTE_CONTAINERS`・`CODESPACES`・`DEVCONTAINER` のどれかが設定されている、または `/.dockerenv`・`/run/.containerenv` がある |
 | メニュー | 表示して選ぶ | 表示しない（入力を求めない） |
-| `sudo`・`apt`・`chsh` | 使う | 使わない |
-| バイナリの置き場所 | `/usr/local/bin` | `~/.local/bin` |
+| `sudo`・`apt` | 管理者のアカウントでだけ、共有のものを入れるために使う | 使わない |
+| `chsh` | 使う（自分のパスワード） | 使わない |
+| バイナリの置き場所 | `/usr/local/bin`（全員で共有） | `~/.local/bin` |
 | `~/.gitconfig` | dotfiles の `gitconfig` にリンク | 触らない（Dev Containers がホストからコピーした設定と認証を残す） |
 | 入るツール | メニューで選んだもの | fzf・Starship・zoxide・Atuin・lazygit・Zellij・Yazi |
 | Claude Code | 本体と個人設定 | 個人設定のリンクだけ（本体はチームの `devcontainer.json` の Feature が入れる） |
 | 読み込む zsh 設定 | `zsh/host.zsh` → `zsh/common.zsh` | `zsh/common.zsh` → `zsh/container.zsh` |
-| 失敗したとき | そこで止まる | 残りを続け、終了コード 0 で終わる（dotfiles のせいでコンテナの作成を失敗させない） |
+| 失敗したとき | 残りを続け、最後に一覧を表示する（失敗があれば終了コード 1） | 残りを続け、終了コード 0 で終わる（dotfiles のせいでコンテナの作成を失敗させない） |
 
 コンテナでは、次のものを**設定しません**。Python・CUDA・ビルドの設定は、チームのイメージ（Dockerfile と `uv.lock`）が決めるためです。
 
@@ -189,6 +303,15 @@ bash tests/test-install.sh --docker   # 本物のコンテナ（ubuntu:24.04、�
 ```
 
 実際のホームディレクトリには触りません。ツール本体をダウンロードするので 1〜2 分かかります。
+
+ホスト用のセットアップ（管理者／一般のアカウント）は、次で確認できます。こちらも Docker の中で動かします。
+
+```bash
+bash tests/test-host.sh user      # 管理者権限の無いアカウント（sudo を一度も呼ばないことを確認）
+bash tests/test-host.sh admin     # 管理者のアカウント（10〜20 分。Rust のツールをビルドするため）
+bash tests/test-host.sh request   # 管理者が setup-admin.sh を実行したあとの、一般のアカウント
+IMAGE=ubuntu:26.04 SELECT="gh duckdb" bash tests/test-host.sh user   # OS と選択を変える
+```
 
 ### 履歴を残したいとき
 
@@ -271,6 +394,7 @@ chmod 600 ~/.ssh/config
 dotfiles/
 ├── README.md                    # このファイル
 ├── setup.sh                     # ブートストラップ（clone〜install.sh呼び出し）
+├── setup-admin.sh               # 管理者が実行する（apt パッケージと /usr/local/bin のツール。単体で動く）
 ├── install.sh                   # メインセットアップ（Oh My Zsh・リンク・ツール選択）
 ├── CLAUDE.md                    # Claude Code向けガイド（uv/構造/規約）
 ├── .gitignore                   # Git除外設定
@@ -319,12 +443,14 @@ dotfiles/
 ├── テスト
 ├── tests/
 │   ├── test-install.sh          # コンテナ用インストールの確認
+│   ├── test-host.sh             # ホスト用インストールの確認（管理者／一般のアカウント）
 │   └── test-c-cpp.sh            # C/C++ 環境の確認
 │
 ├── インストールスクリプト
 └── scripts/
     ├── install-node.sh          # Node.js
-    ├── install-rust.sh          # Rust
+    ├── install-rust.sh          # Rust（オプション）
+    ├── install-cli.sh           # rg・fd・bat・eza（apt）
     ├── install-c-cpp.sh         # C/C++
     ├── install-python.sh        # Python
     ├── install-claude-code.sh   # Claude Code
@@ -380,7 +506,7 @@ tb                   # tensorboard --logdir
 mkvenv               # 仮想環境の簡単作成
 ```
 
-### ファイル操作（Rust製ツール使用）
+### ファイル操作（rg・fd・bat・eza。apt で入る）
 ```bash
 ls                   # eza（高速・カラフル）
 ll                   # eza -lah
@@ -483,7 +609,9 @@ typst --version
 duckdb --version
 
 # インストール済みツール確認
-which rg fd bat eza
+which rg eza
+which fd || which fdfind     # apt で入れると fdfind / batcat という名前になる（fd / bat のエイリアスあり）
+which bat || which batcat
 which nvtop htop
 ```
 
@@ -596,7 +724,7 @@ jupyter lab
 
 ### Poetry を使った高度な管理
 
-`poetry`もインストール済みです：
+`poetry`もインストール済みです（`uv tool install poetry` で入ります）：
 
 ```bash
 cd ~/projects
@@ -741,7 +869,8 @@ cd ~/dotfiles/scripts
 ./install-rust.sh
 ```
 
-**注意**: `./install.sh`の選択肢3（Rust）や9（すべて）を選ぶと、自動的にC/C++環境が先にインストールされます。
+**注意**: `./install.sh`の選択肢3（Rust）や、9（すべて）で Rust に `y` と答えると、自動的にC/C++環境が先にインストールされます。
+管理者権限の無いアカウントでは、C コンパイラが入るまで Rust は「管理者の対応待ち」になります。
 
 ### Python: externally-managed-environmentエラー
 
@@ -785,6 +914,16 @@ source ~/.zshrc
 # 手動で変更
 chsh -s $(which zsh)
 # ログアウト→再ログイン
+```
+
+`chsh` が失敗するアカウント（LDAP など）では、[ログインシェル（zsh）](#ログインシェルzsh)の方法を使います。
+
+### 「管理者の対応を待っているもの」と表示された
+
+全員で共有するもの（apt パッケージか、`/usr/local/bin` のツール）が足りません。不足しているものと、管理者に頼むコマンドは、いつでも次で表示できます（sudo 不要）。
+
+```bash
+bash ~/dotfiles/setup-admin.sh --check
 ```
 
 ### npm/Node.jsのパスが通らない

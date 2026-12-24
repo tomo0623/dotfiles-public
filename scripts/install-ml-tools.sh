@@ -3,6 +3,9 @@
 
 set -e
 
+# DOTFILES_DIR と ensure_uv・ensure_system_groups などの共通関数
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
 echo "=== 機械学習ツールセットアップ ==="
 
 echo "⚠️  機械学習ライブラリは仮想環境での使用を推奨します"
@@ -11,20 +14,13 @@ echo "このスクリプトはシステムツールのみをインストール�
 echo "ML/DLライブラリは各プロジェクトの仮想環境にインストールしてください。"
 echo ""
 
-# システム監視ツール
-echo "システム監視ツールをインストール中..."
-sudo apt install -y \
-    htop \
-    nvtop \
-    tmux \
-    screen
+# システム監視ツール（htop・nvtop・tmux・screen）は apt で入れる（setup-admin.sh の ml グループ）。
+# 管理者なら入れる。そうでなければ依頼文を表示して続ける（下の uv tool には影響しない）
+ensure_system_groups ml \
+    || echo "ℹ️  htop・nvtop・tmux・screen の一部が不足しています（続けます）"
 
 # uvが必要（install-python.sh でインストール済みのはずだが念のため確認）
-if ! command -v uv &> /dev/null; then
-    echo "uvをインストール中..."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    source "$HOME/.local/bin/env"
-fi
+ensure_uv
 
 # GPU監視ツール（uv toolでグローバルインストール）
 if command -v nvidia-smi &> /dev/null; then
