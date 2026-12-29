@@ -845,6 +845,8 @@ git pull
 source ~/.zshrc
 ```
 
+`git pull` が、`gitconfig` のエラーで止まったときは、[トラブルシューティング](#git-pull-が-gitconfig-のエラーで止まる)を見てください。
+
 ### 自分用にカスタマイズする
 
 設定を変更して管理したい場合は、このリポジトリを fork し、自分のリポジトリとして運用してください。
@@ -928,6 +930,57 @@ chsh -s $(which zsh)
 ```bash
 bash ~/dotfiles/setup-admin.sh --check
 ```
+
+### git pull が gitconfig のエラーで止まる
+
+次のように出て、取り込めないことがあります。
+
+```
+error: Your local changes to the following files would be overwritten by merge:
+	gitconfig
+Please commit your changes or stash them before you merge.
+```
+
+以前の作りでは、dotfiles の `gitconfig` に、自分の名前とメールアドレスを直接書き込んでいました。いまは、そこに書かない作りに変わったので、手元の書き換えと、新しい版が重なります。次の順に直します。
+
+1. いまの名前とメールアドレスを、控える。
+
+```bash
+git config user.name && git config user.email
+```
+
+2. 手元の書き換えを捨てて、取り込む。
+
+```bash
+cd ~/dotfiles && git checkout gitconfig && git pull
+```
+
+3. 基本の設定を、もう一度動かす（`~/.gitconfig` を、dotfiles へのリンクから、自分のファイルに替える。道具は、入れ直さない）。
+
+```bash
+bash ~/dotfiles/install.sh --select 1
+```
+
+4. 控えた名前とメールアドレスを入れる（`自分の名前` と `自分のメールアドレス` は、替える）。
+
+```bash
+git config --global user.name "自分の名前"
+```
+
+```bash
+git config --global user.email "自分のメールアドレス"
+```
+
+5. 確かめる。`~/.gitconfig` に名前が入り、dotfiles に差分が無ければ、済みです。
+
+```bash
+git config --global user.name && git -C ~/dotfiles status --short
+```
+
+- 2 のあと、4 が済むまでは、名前とメールアドレスが無い状態です。その間にコミットすると、Git が「設定してください」と言って止まります（壊れは、しません）。
+- 3 を飛ばして 4 だけ行っても、コミットはできます。ただし、名前は、また dotfiles の `gitconfig` に書き込まれます（`~/.gitconfig` が、リンクのままのため）。次に `gitconfig` が更新されたときに、同じエラーになります。
+- `git lfs install` を使っていた人は、3 のあとで、もう一度実行します（その設定も、dotfiles の `gitconfig` に書き込まれていて、2 で消えるため）。
+- コンテナの中では、この手順は要りません（コンテナでは、dotfiles は `~/.gitconfig` に触りません）。
 
 ### npm/Node.jsのパスが通らない
 
