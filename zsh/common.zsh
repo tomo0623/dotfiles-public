@@ -10,6 +10,16 @@ case ":$PATH:" in
     *) export PATH="$HOME/.local/bin:$PATH" ;;
 esac
 
+# === Locale ===
+# SSH やエディタの接続では、接続元の LANG（en_US.UTF-8 など）が持ち込まれる。そのロケールが、この機械に
+# 作られていないと、zsh は英数字しか扱えなくなり、ターミナルで日本語が打てない（エラーは出ない）。
+# この機械にあるものを選ぶ: 日本語のロケールがあればそれ、無ければ C.UTF-8（コンテナは、ふつう C.UTF-8 だけ）。
+if locale -a 2>/dev/null | grep -qix "ja_JP.utf8"; then
+    export LANG=ja_JP.UTF-8
+else
+    export LANG=C.UTF-8
+fi
+
 # === Oh My Zsh Settings ===
 export ZSH="$HOME/.oh-my-zsh"
 
