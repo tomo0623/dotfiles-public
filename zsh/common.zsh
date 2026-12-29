@@ -13,12 +13,17 @@ esac
 # === Locale ===
 # SSH やエディタの接続では、接続元の LANG（en_US.UTF-8 など）が持ち込まれる。そのロケールが、この機械に
 # 作られていないと、zsh は英数字しか扱えなくなり、ターミナルで日本語が打てない（エラーは出ない）。
-# この機械にあるものを選ぶ: 日本語のロケールがあればそれ、無ければ C.UTF-8（コンテナは、ふつう C.UTF-8 だけ）。
-if locale -a 2>/dev/null | grep -qix "ja_JP.utf8"; then
-    export LANG=ja_JP.UTF-8
-else
-    export LANG=C.UTF-8
+# いまの LANG が、この機械に無い（または、空の）ときだけ、あるものに替える: 日本語のロケールがあればそれ、
+# 無ければ C.UTF-8（コンテナは、ふつう C.UTF-8 だけ）。この機械にあるロケールを自分で選んでいる人の設定は、変えない。
+_lang_want="${LANG//UTF-8/utf8}"   # locale -a は、UTF-8 を utf8 と書く
+if [ -z "$LANG" ] || ! locale -a 2>/dev/null | grep -qixF -- "$_lang_want"; then
+    if locale -a 2>/dev/null | grep -qix "ja_JP.utf8"; then
+        export LANG=ja_JP.UTF-8
+    else
+        export LANG=C.UTF-8
+    fi
 fi
+unset _lang_want
 
 # === Oh My Zsh Settings ===
 export ZSH="$HOME/.oh-my-zsh"
