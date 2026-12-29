@@ -133,6 +133,35 @@ setup_shell() {
 
 }
 
+# ~/.gitconfig は、dotfiles へのリンクにしない。自分のファイル（Git の管理の外）にして、そこから、
+# dotfiles の gitconfig（全員で同じにする設定）を読み込む。理由:
+#   - 名前とメールアドレスを、公開のリポジトリに入れないため
+#   - git lfs install などが ~/.gitconfig に書き足しても、dotfiles に差分が出ないため
+#   - Dev Containers は、ホストの ~/.gitconfig をコンテナへコピーする。名前とメールアドレスが、このファイルに
+#     直接書いてあれば、コンテナでも効く（別のファイルから読み込む形だと、そのファイルは、コンテナに届かない）
+# 読み込む場所は、ホームからの相対（~/...）で書く。コンテナでは、ホームの場所が違うため。
+GITCONFIG_NOTE=""
+setup_gitconfig() {
+    local shared="$DOTFILES_DIR/gitconfig"
+    case "$shared" in
+        "$HOME"/*) shared="~/${shared#"$HOME"/}" ;;
+    esac
+    if [ -L "$HOME/.gitconfig" ]; then
+        if [[ "$(readlink "$HOME/.gitconfig")" == "$DOTFILES_DIR/"* ]]; then
+            rm -f "$HOME/.gitconfig"        # 古い作り（dotfiles の gitconfig へのリンク）
+        else
+            backup_if_exists ".gitconfig"   # ほかの場所へのリンクは、退避する
+        fi
+    fi
+    touch "$HOME/.gitconfig"
+    if ! git config --global --get-all include.path 2>/dev/null | grep -qxF "$shared"; then
+        git config --global --add include.path "$shared"
+    fi
+    if [ -z "$(git config --global user.name 2>/dev/null)" ] || [ -z "$(git config --global user.email 2>/dev/null)" ]; then
+        GITCONFIG_NOTE="Git の名前とメールアドレスが、まだありません。git config --global user.name \"名前\" と git config --global user.email \"メールアドレス\" で入れてください"
+    fi
+}
+
 # ホストの基本セットアップ（sudo は使わない。apt パッケージは prepare_system が先に処理する）
 CHSH_NOTE=""
 setup_basic() {
@@ -140,8 +169,7 @@ setup_basic() {
 
     setup_shell
 
-    backup_if_exists ".gitconfig"
-    ln -sf "$DOTFILES_DIR/gitconfig" "$HOME/.gitconfig"
+    setup_gitconfig
 
     # デフォルトシェルをzshに変更
     # chsh は自分のパスワードで実行できる（sudo 不要）。ただし LDAP などで管理されたアカウントでは
@@ -445,6 +473,10 @@ main() {
         echo "   - 管理者に実行してもらう: sudo chsh -s /usr/bin/zsh $(id -un)"
         echo "   - 自分で ~/.bashrc の最後に次の 1 行を足す（端末を開くと bash から zsh に切り替わる）:"
         echo "       [ -t 1 ] && command -v zsh >/dev/null && exec zsh"
+    fi
+    if [ -n "$GITCONFIG_NOTE" ]; then
+        echo ""
+        print_info "$GITCONFIG_NOTE"
     fi
 
     echo ""

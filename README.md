@@ -265,7 +265,7 @@ VS Code の**ユーザー設定**（`settings.json`）に書きます。チー�
 | `sudo`・`apt` | 管理者のアカウントでだけ、共有のものを入れるために使う | 使わない |
 | `chsh` | 使う（自分のパスワード） | 使わない |
 | バイナリの置き場所 | `/usr/local/bin`（全員で共有） | `~/.local/bin` |
-| `~/.gitconfig` | dotfiles の `gitconfig` にリンク | 触らない（Dev Containers がホストからコピーした設定と認証を残す） |
+| `~/.gitconfig` | 自分のファイルにして、dotfiles の `gitconfig` を読み込む 1 行を足す（リンクにしない。名前とメールアドレスは、ここに入れる） | 触らない（Dev Containers がホストからコピーした設定と認証を残す） |
 | 入るツール | メニューで選んだもの | fzf・Starship・zoxide・Atuin・lazygit・Zellij・Yazi |
 | Claude Code | 本体と個人設定 | 個人設定のリンクだけ（本体はチームの `devcontainer.json` の Feature が入れる） |
 | 読み込む zsh 設定 | `zsh/host.zsh` → `zsh/common.zsh` | `zsh/common.zsh` → `zsh/container.zsh` |
@@ -321,22 +321,25 @@ Atuin と zoxide の履歴は `~/.local/share` に入るので、コンテナを
 
 ### Git設定
 
-`gitconfig` ファイルを編集して、自分の情報に変更してください：
+名前とメールアドレスは、dotfiles には入れません（公開のリポジトリなので）。自分の `~/.gitconfig` に入れます。
 
 ```bash
-nano ~/dotfiles/gitconfig
+git config --global user.name "自分の名前"
 ```
+
+```bash
+git config --global user.email "自分のメールアドレス"
+```
+
+`~/.gitconfig` は、dotfiles へのリンクではなく、Git で管理しない自分のファイルです。`install.sh` が、dotfiles の `gitconfig`（エイリアスなど、全員で同じにする設定）を読み込む 1 行を足します。
 
 ```ini
-[user]
-    name = Your Name              # ← 変更
-    email = your.email@example.com # ← 変更
+[include]
+    path = ~/dotfiles/gitconfig
 ```
 
-変更後、シンボリックリンクを再作成：
-```bash
-ln -sf ~/dotfiles/gitconfig ~/.gitconfig
-```
+- `git lfs install` などの道具が `~/.gitconfig` に書き足しても、dotfiles に差分は出ません。
+- Dev Containers は、ホストの `~/.gitconfig` をコンテナへコピーします。名前とメールアドレスが、このファイルに直接書いてあるので、コンテナの中のコミットにも効きます。
 
 ### VS Code設定のエクスポート
 
@@ -413,7 +416,7 @@ dotfiles/
 │
 ├── エディタ設定
 ├── vimrc                        # vim設定
-├── gitconfig                    # git設定（個人情報は要編集）
+├── gitconfig                    # git設定（全員で同じにするもの。~/.gitconfig から読み込む）
 │
 ├── 言語・ツール設定
 ├── npmrc                        # npm設定
